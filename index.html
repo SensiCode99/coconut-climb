@@ -622,11 +622,13 @@ function drawEric() {
     ctx.moveTo(x, feetY - 20); ctx.lineTo(x + 6, feetY);
   }
   ctx.stroke();
-  /* body — hi-vis tee */
-  ctx.fillStyle = '#ffb703';
+  /* body — navy tank top (Eric's look) */
+  ctx.fillStyle = '#1e3260';
   ctx.fillRect(x - 9, feetY - 42, 18, 24);
-  ctx.fillStyle = '#e08e00';
-  ctx.fillRect(x - 9, feetY - 30, 18, 4);
+  /* bare shoulders above the tank straps */
+  ctx.fillStyle = '#f2c094';
+  ctx.fillRect(x - 9, feetY - 42, 5, 5);
+  ctx.fillRect(x + 4, feetY - 42, 5, 5);
   /* arms */
   ctx.strokeStyle = '#f2c094'; ctx.lineWidth = 5;
   ctx.beginPath();
@@ -640,12 +642,25 @@ function drawEric() {
     ctx.moveTo(x, feetY - 38); ctx.lineTo(x + 12, feetY - 24);
   }
   ctx.stroke();
-  /* head + helmet */
+  /* silver cross on a chain, over the tank */
+  ctx.strokeStyle = '#d7dee2'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(x - 4, feetY - 41); ctx.lineTo(x, feetY - 36.5); ctx.lineTo(x + 4, feetY - 41);
+  ctx.stroke();
+  ctx.strokeStyle = '#eef3f5'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x, feetY - 36.5); ctx.lineTo(x, feetY - 31.5);
+  ctx.moveTo(x - 2, feetY - 34.8); ctx.lineTo(x + 2, feetY - 34.8);
+  ctx.stroke();
+  /* head, grin + backwards cap (dark, like the photo) */
   ctx.fillStyle = '#f2c094';
   ctx.beginPath(); ctx.arc(x, feetY - 50, 8, 0, 7); ctx.fill();
-  ctx.fillStyle = '#ff5722';
-  ctx.beginPath(); ctx.arc(x, feetY - 53, 9, Math.PI, 0); ctx.fill();
-  ctx.fillRect(x - 11, feetY - 54, 22, 3);
+  ctx.strokeStyle = 'rgba(90,50,20,0.6)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(x + eric.face * 2, feetY - 49, 3.2, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  ctx.fillStyle = '#26355e';
+  ctx.beginPath(); ctx.arc(x, feetY - 52, 8.5, Math.PI, 0); ctx.fill();
+  /* brim sticking out behind him */
+  ctx.fillRect(eric.face > 0 ? x - 14 : x + 8, feetY - 53.5, 6, 3);
   ctx.globalAlpha = 1;
 }
 
