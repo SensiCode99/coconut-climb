@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Coconut Climb — Eric's Florida Jobs #2</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; background:#0d3320; overflow:hidden;
+    font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-user-select:none; user-select:none; touch-action:none; }
+  #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
+  canvas { display:block; background:#8ed8f8; max-width:100vw; max-height:100vh; }
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; top:0; left:0; right:0; display:flex; align-items:center; gap:8px;
+    padding:6px 8px; pointer-events:none; z-index:5; }
+  .chip { background:rgba(6,42,22,.82); color:#eafff2; border:1px solid rgba(140,255,180,.35);
+    border-radius:10px; padding:5px 10px; font-size:15px; font-weight:700; white-space:nowrap; }
+  .chip small { display:block; font-size:9px; font-weight:600; letter-spacing:.08em; color:#8fffc0; }
+  .spacer { flex:1 1 auto; }
+  .hbtn { pointer-events:auto; width:44px; height:44px; border-radius:12px; border:1px solid rgba(140,255,180,.4);
+    background:rgba(6,42,22,.85); color:#eafff2; font-size:20px; line-height:1; cursor:pointer; }
+  .hbtn:active { transform:scale(.94); }
+  #hudMsg { position:fixed; top:58px; left:0; right:0; text-align:center; z-index:5; pointer-events:none;
+    color:#ffd75e; font-weight:800; font-size:16px; text-shadow:0 1px 3px #000; min-height:18px; }
+  #help { position:fixed; left:0; right:0; bottom:4px; text-align:center; z-index:4; pointer-events:none;
+    color:rgba(235,255,244,.8); font-size:11px; text-shadow:0 1px 2px #000; padding:0 6px; }
+  /* ---------- touch controls ---------- */
+  #touchPad { position:fixed; left:0; right:0; bottom:22px; z-index:6; display:flex;
+    justify-content:space-between; padding:0 10px; pointer-events:none; }
+  .tgroup { display:flex; gap:8px; pointer-events:none; }
+  .tbtn { pointer-events:auto; width:56px; height:56px; border-radius:50%; border:1px solid rgba(140,255,180,.45);
+    background:rgba(6,42,22,.6); color:#eafff2; font-size:22px; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; }
+  .tbtn:active { background:rgba(20,90,45,.85); transform:scale(.95); }
+  #tChop { width:64px; height:64px; font-size:15px; font-weight:800; background:rgba(120,72,10,.65); }
+  /* ---------- overlays ---------- */
+  .screen { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; text-align:center; background:rgba(4,26,14,.8); color:#eafff2; padding:18px; }
+  .screen h1 { font-size:34px; letter-spacing:.02em; color:#7dffb0; text-shadow:0 2px 0 #0a4d26, 0 4px 14px rgba(0,0,0,.6); }
+  .screen h2 { font-size:15px; font-weight:600; color:#ffd75e; margin-top:2px; letter-spacing:.14em; }
+  .screen p { max-width:440px; margin-top:12px; font-size:14px; line-height:1.45; color:#d8ffe6; }
+  .screen .stats { margin-top:14px; font-size:17px; line-height:1.7; color:#eafff2; }
+  .screen .stats b { color:#7dffb0; }
+  .bigbtn { margin-top:18px; pointer-events:auto; min-height:52px; padding:12px 30px; font-size:19px; font-weight:800;
+    color:#06331a; background:linear-gradient(180deg,#a5ffc6,#3ed97e); border:none; border-radius:14px; cursor:pointer;
+    box-shadow:0 4px 0 #157a41, 0 8px 18px rgba(0,0,0,.45); }
+  .bigbtn:active { transform:translateY(2px); box-shadow:0 2px 0 #157a41; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv" width="960" height="600"></canvas></div>
+
+<div id="hud">
+  <div class="chip"><small>COCONUTS</small><span id="hudNuts">0/21</span></div>
+  <div class="chip"><small>SCORE</small><span id="hudScore">0</span></div>
+  <div class="chip"><small>HELMETS</small><span id="hudLives">⛑️⛑️⛑️</span></div>
+  <div class="spacer"></div>
+  <div class="chip"><small>TIME</small><span id="hudTime">0:00</span></div>
+  <button class="hbtn" id="btnMute" title="Sound on/off">🔊</button>
+  <button class="hbtn" id="btnPause" title="Pause (P)">⏸</button>
+</div>
+<div id="hudMsg"></div>
+<div id="help">◀ ▶ walk / push cart · ▲ climb · SPACE chop · park the cart under the tree before you chop!</div>
+
+<div id="touchPad">
+  <div class="tgroup">
+    <button class="tbtn" id="tLeft">◀</button>
+    <button class="tbtn" id="tRight">▶</button>
+  </div>
+  <div class="tgroup">
+    <button class="tbtn" id="tUp">▲</button>
+    <button class="tbtn" id="tDown">▼</button>
+    <button class="tbtn" id="tChop">CHOP</button>
+  </div>
+</div>
+
+<div class="screen" id="startScreen">
+  <h1>🥥 COCONUT CLIMB</h1>
+  <h2>ERIC'S FLORIDA JOBS #2</h2>
+  <p>The grove is loaded and the coconuts have to come down. Climb each palm,
+     chop the coconuts loose — and have the cart parked underneath to catch them.
+     A coconut in the cart is worth real money. One on the helmet costs you a helmet.</p>
+  <p><b>Desktop:</b> ◀ ▶ / A D walk &amp; push cart · ▲ ▼ / W S climb · SPACE chop · P pause<br>
+     <b>Mobile:</b> on-screen buttons — ◀ ▶ move, ▲ ▼ climb, CHOP to chop</p>
+  <button class="bigbtn" id="btnStart">START CLIMBING</button>
+</div>
+
+<div class="screen hidden" id="pauseScreen">
+  <h1>PAUSED</h1>
+  <p>The coconuts aren't going anywhere.</p>
+  <button class="bigbtn" id="btnResume">RESUME</button>
+</div>
+
+<div class="screen hidden" id="endScreen">
+  <h1 id="endTitle">GROVE CLEARED!</h1>
+  <div class="stats" id="endStats"></div>
+  <button class="bigbtn" id="btnAgain">PLAY AGAIN</button>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   COCONUT CLIMB — Eric's Florida Jobs #2
+   Climb palms, chop coconuts loose, catch them in the cart.
+   One self-contained file. No external assets.
+   ===================================================================== */
+var W = 960, H = 600, GROUND_Y = 512;
+var GRAV = 1500;
+var BONK_ENABLED = true;           /* named constant — the test suite mutates this */
+var START_LIVES = 3;
+
+/* ---------------- grove layout ---------------- */
+var TREE_DEF = [
+  { x: 110, h: 288, lean: -10, nuts: 4 },
+  { x: 300, h: 352, lean:  12, nuts: 5 },
+  { x: 480, h: 264, lean: -16, nuts: 3 },
+  { x: 655, h: 384, lean:   8, nuts: 5 },
+  { x: 845, h: 320, lean:  14, nuts: 4 }
+];
+var NUT_SPOTS = [ /* offsets from crown centre, per nut index */
+  { dx: -40, dy: 16 }, { dx: -15, dy: 28 }, { dx: 13, dy: 29 },
+  { dx: 39, dy: 17 }, { dx: 1, dy: 36 }
+];
+
+/* ---------------- state ---------------- */
+var mode = 'menu';                 /* menu | playing | won | gameover */
+var paused = false;
+var trees = [];                    /* {x,h,lean,crownX,crownY,nuts:[{dx,dy,attached}]} */
+var falling = [];                  /* {x,y,vy,osc} */
+var pickups = [];                  /* {x} sitting on the ground */
+var parts = [];                    /* particles {x,y,vx,vy,life,col} */
+var eric = { x: 480, mode: 'ground', tree: -1, t: 0, crownOff: 0, face: 1 };
+var cartX = 480;
+var score = 0, banked = 0, total = 0, combo = 0, lives = START_LIVES;
+var elapsed = 0, chopCD = 0, stunT = 0, invulnT = 0;
+var msgText = '', msgT = 0;
+var best = 0;
+try { best = parseInt(localStorage.getItem('coconutClimbBest') || '0', 10) || 0; } catch (e) { best = 0; }
+
+var input = { kx: 0, ky: 0, chop: false };
+
+function crownXOf(tr) { return tr.x + tr.lean; }
+function trunkXAt(tr, t) { return tr.x + tr.lean * t; }
+
+function buildGrove() {
+  trees = []; falling = []; pickups = []; parts = [];
+  total = 0;
+  TREE_DEF.forEach(function (d) {
+    var tr = { x: d.x, h: d.h, lean: d.lean, crownY: GROUND_Y - d.h, nuts: [] };
+    tr.crownX = crownXOf(tr);
+    for (var i = 0; i < d.nuts; i++) {
+      tr.nuts.push({ dx: NUT_SPOTS[i].dx, dy: NUT_SPOTS[i].dy, attached: true });
+      total++;
+    }
+    trees.push(tr);
+  });
+}
+
+function resetGame() {
+  buildGrove();
+  eric = { x: 480, mode: 'ground', tree: -1, t: 0, crownOff: 0, face: 1 };
+  cartX = 480;
+  score = 0; banked = 0; combo = 0; lives = START_LIVES;
+  elapsed = 0; chopCD = 0; stunT = 0; invulnT = 0;
+  msgText = ''; msgT = 0;
+}
+
+function startGame() {
+  resetGame();
+  mode = 'playing';
+  paused = false;
+  show(el.startScreen, false); show(el.endScreen, false); show(el.pauseScreen, false);
+  audioInit();
+}
+
+/* ---------------- DOM ---------------- */
+var cv = document.getElementById('cv');
+var ctx = cv.getContext('2d');
+var el = {};
+['hudNuts','hudScore','hudLives','hudTime','hudMsg','btnMute','btnPause',
+ 'startScreen','pauseScreen','endScreen','endTitle','endStats','btnStart','btnAgain','btnResume',
+ 'tLeft','tRight','tUp','tDown','tChop']
+ .forEach(function (id) { el[id] = document.getElementById(id); });
+
+function show(elm, on) { if (elm && elm.classList) elm.classList.toggle('hidden', !on); }
+
+function fitCanvas() {
+  var s = Math.min(window.innerWidth / W, window.innerHeight / H);
+  cv.style.width = Math.floor(W * s) + 'px';
+  cv.style.height = Math.floor(H * s) + 'px';
+}
+if (window.addEventListener) window.addEventListener('resize', fitCanvas);
+fitCanvas();
+
+/* ---------------- audio (all synthesized) ---------------- */
+var audio = { ctx: null, muted: false, master: null };
+function audioInit() {
+  if (audio.ctx) { if (audio.ctx.resume) audio.ctx.resume(); return; }
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audio.ctx = new AC();
+    audio.master = audio.ctx.createGain();
+    audio.master.gain.value = audio.muted ? 0 : 0.5;
+    audio.master.connect(audio.ctx.destination);
+  } catch (e) { audio.ctx = null; }
+}
+function setMuted(m) {
+  audio.muted = m;
+  if (audio.master) audio.master.gain.value = m ? 0 : 0.5;
+  if (el.btnMute) el.btnMute.textContent = m ? '🔇' : '🔊';
+}
+function tone(freqA, freqB, dur, type, vol, delay) {
+  if (!audio.ctx || audio.muted) return;
+  try {
+    var t0 = audio.ctx.currentTime + (delay || 0);
+    var o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freqA, t0);
+    if (freqB) o.frequency.exponentialRampToValueAtTime(Math.max(freqB, 1), t0 + dur);
+    g.gain.setValueAtTime(vol || 0.2, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(audio.master);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+function noiseBurst(dur, vol, freq) {
+  if (!audio.ctx || audio.muted) return;
+  try {
+    var n = Math.floor(audio.ctx.sampleRate * dur);
+    var buf = audio.ctx.createBuffer(1, n, audio.ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var src = audio.ctx.createBufferSource(); src.buffer = buf;
+    var f = audio.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq || 900;
+    var g = audio.ctx.createGain(); g.gain.value = vol || 0.3;
+    src.connect(f); f.connect(g); g.connect(audio.master);
+    src.start();
+  } catch (e) {}
+}
+function sndChop()  { noiseBurst(0.08, 0.5, 700); tone(160, 70, 0.1, 'triangle', 0.35); }
+function sndCatch() { tone(880, 880, 0.09, 'sine', 0.25); tone(1318, 1318, 0.14, 'sine', 0.25, 0.08); }
+function sndPickup(){ tone(660, 660, 0.07, 'sine', 0.2); }
+function sndThud()  { noiseBurst(0.07, 0.25, 300); }
+function sndBonk()  { tone(150, 60, 0.22, 'square', 0.3); noiseBurst(0.12, 0.3, 500); }
+function sndWin()   { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, f, 0.16, 'triangle', 0.25, i * 0.12); }); }
+function sndOver()  { [392, 330, 262, 196].forEach(function (f, i) { tone(f, f, 0.18, 'triangle', 0.22, i * 0.13); }); }
+function whistleStart() {
+  if (!audio.ctx || audio.muted) return null;
+  try {
+    var o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(1050, audio.ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(320, audio.ctx.currentTime + 0.6);
+    g.gain.value = 0.045;
+    o.connect(g); g.connect(audio.master);
+    o.start();
+    return { o: o, g: g };
+  } catch (e) { return null; }
+}
+function whistleStop(w) {
+  if (!w) return;
+  try { w.o.stop(); } catch (e) {}
+  try { w.g.disconnect(); } catch (e) {}
+}
+
+/* ---------------- helpers ---------------- */
+function setMsg(t, dur) { msgText = t; msgT = dur || 1.6; }
+function burst(x, y, col, n) {
+  for (var i = 0; i < (n || 8); i++) {
+    parts.push({ x: x, y: y, vx: (Math.random() - 0.5) * 160, vy: -Math.random() * 160 - 30,
+                 life: 0.5 + Math.random() * 0.3, col: col });
+  }
+}
+function nearestTrunk(x) {
+  var bi = -1, bd = 1e9;
+  trees.forEach(function (tr, i) { var d = Math.abs(tr.x - x); if (d < bd) { bd = d; bi = i; } });
+  return bd <= 30 ? bi : -1;
+}
+function ericPos() {
+  if (eric.mode === 'trunk') {
+    var tr = trees[eric.tree];
+    return { x: trunkXAt(tr, eric.t), y: GROUND_Y - tr.h * eric.t };
+  }
+  if (eric.mode === 'crown') {
+    var tr2 = trees[eric.tree];
+    return { x: tr2.crownX + eric.crownOff, y: tr2.crownY };
+  }
+  return { x: eric.x, y: GROUND_Y };
+}
+
+/* ---------------- core actions ---------------- */
+function doChop() {
+  if (eric.mode !== 'crown' || chopCD > 0) return;
+  var tr = trees[eric.tree];
+  var ex = tr.crownX + eric.crownOff;
+  var bestNut = null, bd = 1e9;
+  tr.nuts.forEach(function (n) {
+    if (!n.attached) return;
+    var d = Math.abs((tr.crownX + n.dx) - ex);
+    if (d < bd) { bd = d; bestNut = n; }
+  });
+  if (!bestNut || bd > 38) { chopCD = 0.15; return; }
+  bestNut.attached = false;
+  chopCD = 0.38;
+  falling.push({ x: tr.crownX + bestNut.dx, y: tr.crownY + bestNut.dy, vy: 0, osc: whistleStart() });
+  sndChop();
+}
+
+function doBonk(nut) {
+  lives--;
+  combo = 0;
+  stunT = 0.6; invulnT = 1.6;
+  whistleStop(nut.osc);
+  pickups.push({ x: nut.x });           /* bounces off the helmet, lands at his feet */
+  burst(nut.x, GROUND_Y - 56, '#ffd75e', 10);
+  sndBonk();
+  setMsg(lives > 0 ? 'BONK! Helmet saved you — ' + lives + ' left' : 'BONK!', 1.8);
+  if (lives <= 0) {
+    mode = 'gameover';
+    sndOver();
+    showEnd(false);
+  }
+}
+
+function bankNut() {
+  banked++;
+  if (banked >= total && mode === 'playing') {
+    mode = 'won';
+    var bonus = Math.max(0, 2400 - Math.floor(elapsed) * 8) + lives * 250;
+    score += bonus;
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('coconutClimbBest', String(best)); } catch (e) {}
+    }
+    sndWin();
+    showEnd(true);
+  }
+}
+
+function showEnd(wonGame) {
+  el.endTitle.textContent = wonGame ? '🌴 GROVE CLEARED!' : '🤕 OUT OF HELMETS';
+  el.endStats.innerHTML =
+    'Coconuts banked: <b>' + banked + ' / ' + total + '</b><br>' +
+    'Score: <b>' + score + '</b><br>' +
+    'Time: <b>' + fmtTime(elapsed) + '</b> · Helmets left: <b>' + Math.max(lives, 0) + '</b><br>' +
+    'Best score: <b>' + best + '</b>';
+  show(el.endScreen, true);
+}
+
+function resolveNut(nut) {
+  /* returns true if the nut is fully resolved this step */
+  var r = 11, bottom = nut.y + r;
+  /* cart catch — checked first: the cart covers its column */
+  var cartTop = GROUND_Y - 36;
+  if (bottom >= cartTop && nut.y - r < cartTop + 26 && Math.abs(nut.x - cartX) <= 42) {
+    whistleStop(nut.osc);
+    combo++;
+    var gain = 100 + (combo - 1) * 15;
+    score += gain;
+    burst(nut.x, cartTop, '#a5ffc6', 9);
+    sndCatch();
+    setMsg(combo > 1 ? 'CAUGHT! +' + gain + ' · combo ×' + combo : 'CAUGHT! +' + gain, 1.1);
+    bankNut();
+    return true;
+  }
+  /* bonk — Eric standing on the ground in the drop column */
+  if (BONK_ENABLED && eric.mode === 'ground' && invulnT <= 0) {
+    var headY = GROUND_Y - 54;
+    if (bottom >= headY && nut.y - r < headY + 24 && Math.abs(nut.x - eric.x) <= 21) {
+      doBonk(nut);
+      return true;
+    }
+  }
+  /* ground — becomes a pickup, combo breaks */
+  if (bottom >= GROUND_Y - 2) {
+    whistleStop(nut.osc);
+    pickups.push({ x: nut.x });
+    combo = 0;
+    sndThud();
+    return true;
+  }
+  return false;
+}
+
+/* ---------------- update ---------------- */
+function step(dt) {
+  if (mode !== 'playing' || paused) { draw(); return; }
+  elapsed += dt;
+  if (chopCD > 0) chopCD -= dt;
+  if (stunT > 0) stunT -= dt;
+  if (invulnT > 0) invulnT -= dt;
+  if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgText = ''; }
+
+  var stunned = stunT > 0;
+  var mx = stunned ? 0 : input.kx;
+  var my = stunned ? 0 : input.ky;
+
+  if (eric.mode === 'ground') {
+    if (mx !== 0) {
+      eric.face = mx;
+      var nx = eric.x + mx * 265 * dt;
+      /* push the cart */
+      if (mx > 0 && eric.x < cartX && nx + 16 > cartX - 36) cartX = Math.min(nx + 16 + 36, W - 40);
+      if (mx < 0 && eric.x > cartX && nx - 16 < cartX + 36) cartX = Math.max(nx - 16 - 36, 40);
+      eric.x = Math.max(24, Math.min(W - 24, nx));
+    }
+    if (my < 0) {
+      var ti = nearestTrunk(eric.x);
+      if (ti >= 0) { eric.mode = 'trunk'; eric.tree = ti; eric.t = 0; }
+    }
+    /* pick up fallen coconuts */
+    for (var i = pickups.length - 1; i >= 0; i--) {
+      if (Math.abs(pickups[i].x - eric.x) <= 24) {
+        pickups.splice(i, 1);
+        score += 40;
+        sndPickup();
+        setMsg('PICKED UP +40', 0.8);
+        bankNut();
+        if (mode !== 'playing') break;
+      }
+    }
+  } else if (eric.mode === 'trunk') {
+    if (my < 0) eric.t += dt * 0.6;
+    if (my > 0) eric.t -= dt * 0.6;
+    if (eric.t >= 1) { eric.t = 1; eric.mode = 'crown'; eric.crownOff = 0; }
+    if (eric.t <= 0 && my > 0) { eric.t = 0; eric.mode = 'ground'; eric.x = trees[eric.tree].x; eric.tree = -1; }
+    eric.t = Math.max(0, Math.min(1, eric.t));
+  } else if (eric.mode === 'crown') {
+    if (mx !== 0) {
+      eric.face = mx;
+      eric.crownOff = Math.max(-48, Math.min(48, eric.crownOff + mx * 150 * dt));
+    }
+    if (my > 0) { eric.mode = 'trunk'; eric.t = 1; }
+  }
+  if (input.chop && eric.mode === 'crown') doChop();
+
+  /* falling coconuts */
+  for (var j = falling.length - 1; j >= 0; j--) {
+    var nut = falling[j];
+    nut.vy += GRAV * dt;
+    nut.y += nut.vy * dt;
+    if (resolveNut(nut)) falling.splice(j, 1);
+    if (mode !== 'playing') break;
+  }
+
+  /* particles */
+  for (var k = parts.length - 1; k >= 0; k--) {
+    var p = parts[k];
+    p.life -= dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt;
+    if (p.life <= 0) parts.splice(k, 1);
+  }
+
+  draw();
+  syncHud();
+}
+
+function fmtTime(s) {
+  var m = Math.floor(s / 60), ss = Math.floor(s % 60);
+  return m + ':' + (ss < 10 ? '0' : '') + ss;
+}
+function syncHud() {
+  el.hudNuts.textContent = banked + '/' + total;
+  el.hudScore.textContent = score;
+  var h = '';
+  for (var i = 0; i < START_LIVES; i++) h += i < lives ? '⛑️' : '✖️';
+  el.hudLives.textContent = h;
+  el.hudTime.textContent = fmtTime(elapsed);
+  el.hudMsg.textContent = msgText;
+}
+
+/* ---------------- drawing ---------------- */
+function draw() {
+  /* sky */
+  var sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+  sky.addColorStop(0, '#6ec9f5'); sky.addColorStop(1, '#c9f2ff');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, GROUND_Y);
+  /* sun */
+  ctx.fillStyle = '#ffdf4d';
+  ctx.beginPath(); ctx.arc(880, 66, 30, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,223,77,.25)';
+  ctx.beginPath(); ctx.arc(880, 66, 44, 0, 7); ctx.fill();
+  /* clouds */
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  cloud(150, 70, 1); cloud(520, 46, 0.7); cloud(730, 104, 0.85);
+  /* distant palms silhouette */
+  ctx.fillStyle = 'rgba(46,125,72,.35)';
+  miniPalm(40, GROUND_Y, 120); miniPalm(920, GROUND_Y, 140);
+  /* ground: grass + sand */
+  ctx.fillStyle = '#57b24a'; ctx.fillRect(0, GROUND_Y, W, 26);
+  ctx.fillStyle = '#3f9c3f'; ctx.fillRect(0, GROUND_Y, W, 5);
+  ctx.fillStyle = '#e8cf8f'; ctx.fillRect(0, GROUND_Y + 26, W, H - GROUND_Y - 26);
+
+  trees.forEach(drawTree);
+
+  /* pickups on the ground */
+  pickups.forEach(function (p) { drawNut(p.x, GROUND_Y - 10, false); });
+
+  drawCart();
+  drawEric();
+
+  /* falling nuts */
+  falling.forEach(function (n) { drawNut(n.x, n.y, true); });
+
+  /* particles */
+  parts.forEach(function (p) {
+    ctx.globalAlpha = Math.max(p.life, 0);
+    ctx.fillStyle = p.col;
+    ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+    ctx.globalAlpha = 1;
+  });
+
+  if (paused && mode === 'playing') { /* overlay is DOM */ }
+}
+function cloud(x, y, s) {
+  ctx.beginPath();
+  ctx.arc(x, y, 20 * s, 0, 7); ctx.arc(x + 22 * s, y + 4 * s, 15 * s, 0, 7);
+  ctx.arc(x - 22 * s, y + 5 * s, 14 * s, 0, 7);
+  ctx.fill();
+}
+function miniPalm(x, baseY, h) {
+  ctx.strokeStyle = 'rgba(46,125,72,.35)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(x, baseY); ctx.quadraticCurveTo(x + 6, baseY - h * 0.6, x + 14, baseY - h); ctx.stroke();
+  ctx.lineWidth = 3;
+  for (var i = 0; i < 5; i++) {
+    var a = -0.4 - i * 0.42;
+    ctx.beginPath(); ctx.moveTo(x + 14, baseY - h);
+    ctx.quadraticCurveTo(x + 14 + Math.cos(a) * 26, baseY - h + Math.sin(a) * 20 - 8,
+                         x + 14 + Math.cos(a) * 44, baseY - h + Math.sin(a) * 26 + 10);
+    ctx.stroke();
+  }
+}
+function drawTree(tr) {
+  /* trunk: stacked curved segments */
+  ctx.strokeStyle = '#9a6b3f';
+  ctx.lineCap = 'round';
+  for (var i = 0; i < 10; i++) {
+    var t0 = i / 10, t1 = (i + 1) / 10;
+    ctx.lineWidth = 15 - i * 0.8;
+    ctx.beginPath();
+    ctx.moveTo(trunkXAt(tr, t0), GROUND_Y - tr.h * t0);
+    ctx.lineTo(trunkXAt(tr, t1), GROUND_Y - tr.h * t1);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(90,58,28,.5)'; ctx.lineWidth = 2;
+  for (var j = 1; j < 6; j++) {
+    var tj = j / 6;
+    ctx.beginPath();
+    ctx.moveTo(trunkXAt(tr, tj) - 6, GROUND_Y - tr.h * tj);
+    ctx.lineTo(trunkXAt(tr, tj) + 6, GROUND_Y - tr.h * tj);
+    ctx.stroke();
+  }
+  /* fronds */
+  var cx = tr.crownX, cy = tr.crownY;
+  ctx.strokeStyle = '#2e9e4f'; ctx.lineCap = 'round';
+  for (var f = 0; f < 7; f++) {
+    var ang = Math.PI * (0.08 + f * 0.14);       /* fan upward/outward */
+    var dir = f < 3.5 ? -1 : 1;
+    var len = 62 - Math.abs(f - 3) * 6;
+    var ex = cx + dir * Math.cos(ang) * len * 1.15;
+    var ey = cy - Math.sin(ang) * len * 0.55 + 16;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.quadraticCurveTo(cx + dir * len * 0.55, cy - 26, ex, ey);
+    ctx.stroke();
+  }
+  /* attached coconuts */
+  tr.nuts.forEach(function (n) {
+    if (n.attached) drawNut(cx + n.dx, cy + n.dy, false);
+  });
+}
+function drawNut(x, y, fallingNow) {
+  ctx.fillStyle = '#6d4c2f';
+  ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
+  ctx.fillStyle = '#86633f';
+  ctx.beginPath(); ctx.arc(x - 3, y - 3, 7, 0, 7); ctx.fill();
+  ctx.fillStyle = '#4a3420';
+  ctx.beginPath(); ctx.arc(x - 3, y - 4, 1.8, 0, 7); ctx.arc(x + 3, y - 4, 1.8, 0, 7); ctx.arc(x, y + 1, 1.8, 0, 7); ctx.fill();
+  if (fallingNow) {
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 6, y - 18); ctx.lineTo(x - 6, y - 26);
+    ctx.moveTo(x + 6, y - 18); ctx.lineTo(x + 6, y - 26); ctx.stroke();
+  }
+}
+function drawCart() {
+  var x = cartX - 36, y = GROUND_Y - 36;
+  ctx.fillStyle = '#b5813f';
+  ctx.fillRect(x, y, 72, 30);
+  ctx.fillStyle = '#96692e';
+  ctx.fillRect(x, y, 72, 6); ctx.fillRect(x, y + 13, 72, 4); ctx.fillRect(x, y + 24, 72, 6);
+  ctx.strokeStyle = '#6e4c1e'; ctx.lineWidth = 2; ctx.strokeRect(x, y, 72, 30);
+  ctx.fillStyle = '#5d5d5d';
+  ctx.beginPath(); ctx.arc(x + 12, GROUND_Y - 3, 7, 0, 7); ctx.arc(x + 60, GROUND_Y - 3, 7, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2e2e2e';
+  ctx.beginPath(); ctx.arc(x + 12, GROUND_Y - 3, 3, 0, 7); ctx.arc(x + 60, GROUND_Y - 3, 3, 0, 7); ctx.fill();
+  /* banked coconuts peeking out */
+  if (banked > 0) {
+    ctx.fillStyle = '#6d4c2f';
+    ctx.beginPath(); ctx.arc(cartX - 14, y - 3, 8, 0, 7); ctx.fill();
+    if (banked > 2) { ctx.beginPath(); ctx.arc(cartX + 8, y - 4, 8, 0, 7); ctx.fill(); }
+    if (banked > 5) { ctx.beginPath(); ctx.arc(cartX - 3, y - 10, 8, 0, 7); ctx.fill(); }
+  }
+}
+function drawEric() {
+  var p = ericPos();
+  var x = p.x, feetY = p.y;
+  var blink = invulnT > 0 && Math.floor(invulnT * 12) % 2 === 0;
+  if (blink) ctx.globalAlpha = 0.35;
+  var climbing = eric.mode !== 'ground';
+  /* legs */
+  ctx.strokeStyle = '#2b5ea7'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  if (climbing) {
+    ctx.moveTo(x, feetY - 20); ctx.lineTo(x - 7, feetY - 8);
+    ctx.moveTo(x, feetY - 20); ctx.lineTo(x + 7, feetY - 8);
+  } else {
+    ctx.moveTo(x, feetY - 20); ctx.lineTo(x - 6, feetY);
+    ctx.moveTo(x, feetY - 20); ctx.lineTo(x + 6, feetY);
+  }
+  ctx.stroke();
+  /* body — hi-vis tee */
+  ctx.fillStyle = '#ffb703';
+  ctx.fillRect(x - 9, feetY - 42, 18, 24);
+  ctx.fillStyle = '#e08e00';
+  ctx.fillRect(x - 9, feetY - 30, 18, 4);
+  /* arms */
+  ctx.strokeStyle = '#f2c094'; ctx.lineWidth = 5;
+  ctx.beginPath();
+  if (eric.mode === 'crown' && chopCD > 0.2) {
+    ctx.moveTo(x, feetY - 38); ctx.lineTo(x + eric.face * 18, feetY - 30);  /* chop swing */
+  } else if (climbing) {
+    ctx.moveTo(x, feetY - 38); ctx.lineTo(x - 10, feetY - 30);
+    ctx.moveTo(x, feetY - 38); ctx.lineTo(x + 10, feetY - 30);
+  } else {
+    ctx.moveTo(x, feetY - 38); ctx.lineTo(x - 12, feetY - 24);
+    ctx.moveTo(x, feetY - 38); ctx.lineTo(x + 12, feetY - 24);
+  }
+  ctx.stroke();
+  /* head + helmet */
+  ctx.fillStyle = '#f2c094';
+  ctx.beginPath(); ctx.arc(x, feetY - 50, 8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ff5722';
+  ctx.beginPath(); ctx.arc(x, feetY - 53, 9, Math.PI, 0); ctx.fill();
+  ctx.fillRect(x - 11, feetY - 54, 22, 3);
+  ctx.globalAlpha = 1;
+}
+
+/* ---------------- pause ---------------- */
+function setPaused(p) {
+  if (mode !== 'playing') { paused = false; return; }
+  paused = !!p;
+  show(el.pauseScreen, paused);
+}
+function togglePause() { setPaused(!paused); }
+
+/* ---------------- input ---------------- */
+document.addEventListener('keydown', function (e) {
+  var k = e.key;
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].indexOf(k) >= 0) e.preventDefault();
+  audioInit();
+  if (k === 'ArrowLeft' || k === 'a' || k === 'A') input.kx = -1;
+  if (k === 'ArrowRight' || k === 'd' || k === 'D') input.kx = 1;
+  if (k === 'ArrowUp' || k === 'w' || k === 'W') input.ky = -1;
+  if (k === 'ArrowDown' || k === 's' || k === 'S') input.ky = 1;
+  if (k === ' ' || k === 'x' || k === 'X' || k === 'j' || k === 'J') input.chop = true;
+  if (k === 'p' || k === 'P' || k === 'Escape') togglePause();
+  if (k === 'm' || k === 'M') setMuted(!audio.muted);
+  if (k === 'Enter' && mode !== 'playing') startGame();
+});
+document.addEventListener('keyup', function (e) {
+  var k = e.key;
+  if ((k === 'ArrowLeft' || k === 'a' || k === 'A') && input.kx < 0) input.kx = 0;
+  if ((k === 'ArrowRight' || k === 'd' || k === 'D') && input.kx > 0) input.kx = 0;
+  if ((k === 'ArrowUp' || k === 'w' || k === 'W') && input.ky < 0) input.ky = 0;
+  if ((k === 'ArrowDown' || k === 's' || k === 'S') && input.ky > 0) input.ky = 0;
+  if (k === ' ' || k === 'x' || k === 'X' || k === 'j' || k === 'J') input.chop = false;
+});
+
+function bindHold(elm, on, off) {
+  if (!elm) return;
+  var start = function (e) { e.preventDefault(); audioInit(); on(); };
+  var end = function (e) { if (e) e.preventDefault(); off(); };
+  elm.addEventListener('pointerdown', start);
+  elm.addEventListener('pointerup', end);
+  elm.addEventListener('pointercancel', end);
+  elm.addEventListener('pointerleave', end);
+}
+bindHold(el.tLeft,  function () { input.kx = -1; }, function () { if (input.kx < 0) input.kx = 0; });
+bindHold(el.tRight, function () { input.kx = 1; },  function () { if (input.kx > 0) input.kx = 0; });
+bindHold(el.tUp,    function () { input.ky = -1; }, function () { if (input.ky < 0) input.ky = 0; });
+bindHold(el.tDown,  function () { input.ky = 1; },  function () { if (input.ky > 0) input.ky = 0; });
+bindHold(el.tChop,  function () { input.chop = true; }, function () { input.chop = false; });
+
+if (window.addEventListener) {
+  window.addEventListener('blur', function () { setPaused(true); });
+}
+if (document.addEventListener) {
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) setPaused(true);
+  });
+}
+el.btnPause.addEventListener('click', function () { audioInit(); togglePause(); });
+el.btnResume.addEventListener('click', function () { setPaused(false); });
+el.btnMute.addEventListener('click', function () { audioInit(); setMuted(!audio.muted); });
+el.btnStart.addEventListener('click', startGame);
+el.btnAgain.addEventListener('click', startGame);
+
+/* ---------------- main loop ---------------- */
+var lastT = 0;
+function frame(ts) {
+  var dt = Math.min((ts - lastT) / 1000, 0.05);
+  lastT = ts;
+  if (mode === 'playing') step(dt);
+  else draw();
+  requestAnimationFrame(frame);
+}
+buildGrove();
+draw(); syncHud();
+requestAnimationFrame(frame);
+
+/* ---------------- test hooks ---------------- */
+window.CC = {
+  start: startGame,
+  step: function (dt) { if (mode === 'playing') step(dt); else draw(); },
+  setMove: function (x, y) { input.kx = x; input.ky = y; },
+  setChop: function (b) { input.chop = !!b; },
+  setPaused: setPaused,
+  togglePause: togglePause,
+  state: function () {
+    return {
+      mode: mode, paused: paused, score: score, banked: banked, total: total,
+      combo: combo, lives: lives, elapsed: elapsed, cartX: cartX,
+      eric: { x: ericPos().x, y: ericPos().y, mode: eric.mode, tree: eric.tree, crownOff: eric.crownOff },
+      attached: trees.reduce(function (a, tr) { return a + tr.nuts.filter(function (n) { return n.attached; }).length; }, 0),
+      falling: falling.map(function (n) { return { x: n.x, y: n.y }; }),
+      pickups: pickups.length,
+      trees: trees.map(function (tr) {
+        return { x: tr.x, crownX: tr.crownX, crownY: tr.crownY,
+                 nuts: tr.nuts.map(function (n) { return { x: tr.crownX + n.dx, y: tr.crownY + n.dy, attached: n.attached }; }) };
+      })
+    };
+  },
+  /* test-only placement helpers */
+  debugGround: function (x) { eric.mode = 'ground'; eric.tree = -1; eric.t = 0; eric.x = x; },
+  debugClimb: function (ti) {
+    var tr = trees[ti];
+    eric.mode = 'crown'; eric.tree = ti; eric.t = 1;
+    var n = tr.nuts.filter(function (nn) { return nn.attached; })[0];
+    eric.crownOff = n ? n.dx : 0;
+  },
+  debugSetCart: function (x) { cartX = x; }
+};
+</script>
+</body>
+</html>
