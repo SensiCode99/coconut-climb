@@ -61,3 +61,7 @@ bonk + combo reset, ground pickups, cart pushing, pause freeze/resume, a full
 21-coconut grove clear through the real mechanics, the three-bonk game over, and
 two negative controls (no chop → nothing falls; a mutated build with bonks
 disabled → a coconut on the head costs no helmet).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
