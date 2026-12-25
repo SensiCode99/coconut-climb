@@ -134,6 +134,23 @@ ok(s.score >= 100, 'catch scored at least 100 (got ' + s.score + ')');
 ok(s.combo === 1, 'combo started (×' + s.combo + ')');
 ok(s.lives === 3, 'no bonk when the cart does the catching');
 
+/* ---------------- 4b. wider cart catch zone ---------------- */
+console.log('catch zone:');
+CC = makeGame(SRC); CC.start();
+const nutA2 = firstNut(CC, 0);
+CC.debugSetCart(nutA2.x - 48);           /* drop lands 48px off cart centre — inside the widened ±52 zone */
+CC.debugClimb(0);
+chopOnce(CC);
+s = stepUntil(CC, st => st.falling.length === 0, 120);
+ok(s.banked === 1, 'nut 48px off centre is still caught by the widened cart');
+CC = makeGame(SRC); CC.start();
+const nutA3 = firstNut(CC, 0);
+CC.debugSetCart(nutA3.x - 60);           /* 60px off centre — outside the zone */
+CC.debugClimb(0);
+chopOnce(CC);
+s = stepUntil(CC, st => st.falling.length === 0, 120);
+ok(s.banked === 0 && s.pickups === 1, 'nut 60px off centre misses the cart and lands as a pickup');
+
 /* ---------------- 5. bonk ---------------- */
 console.log('bonk:');
 CC = makeGame(SRC); CC.start();
