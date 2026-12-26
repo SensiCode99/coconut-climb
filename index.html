@@ -110,6 +110,7 @@ var W = 960, H = 600, GROUND_Y = 512;
 var GRAV = 1500;
 var BONK_ENABLED = true;           /* named constant — the test suite mutates this */
 var START_LIVES = 3;
+var CART_CATCH = 52;               /* half-width of the cart catch zone */
 
 /* ---------------- grove layout ---------------- */
 var TREE_DEF = [
@@ -355,7 +356,7 @@ function resolveNut(nut) {
   var r = 11, bottom = nut.y + r;
   /* cart catch — checked first: the cart covers its column */
   var cartTop = GROUND_Y - 36;
-  if (bottom >= cartTop && nut.y - r < cartTop + 26 && Math.abs(nut.x - cartX) <= 42) {
+  if (bottom >= cartTop && nut.y - r < cartTop + 26 && Math.abs(nut.x - cartX) <= CART_CATCH) {
     whistleStop(nut.osc);
     combo++;
     var gain = 100 + (combo - 1) * 15;
@@ -502,6 +503,11 @@ function draw() {
   drawCart();
   drawEric();
 
+  /* landing markers — each falling nut drops straight down, so its
+     landing spot is fixed: mark it on the ground so the catch is a
+     readable play, not a guess */
+  falling.forEach(function (n) { drawLandingMarker(n.x); });
+
   /* falling nuts */
   falling.forEach(function (n) { drawNut(n.x, n.y, true); });
 
@@ -572,6 +578,16 @@ function drawTree(tr) {
   tr.nuts.forEach(function (n) {
     if (n.attached) drawNut(cx + n.dx, cy + n.dy, false);
   });
+}
+function drawLandingMarker(x) {
+  var pulse = 0.65 + 0.35 * Math.sin(elapsed * 9);
+  ctx.save();
+  ctx.globalAlpha = 0.55 + 0.3 * pulse;
+  ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(x, GROUND_Y + 6, 15 * pulse + 4, 5, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#ffd75e';
+  ctx.beginPath(); ctx.ellipse(x, GROUND_Y + 6, 3.5, 1.8, 0, 0, 7); ctx.fill();
+  ctx.restore();
 }
 function drawNut(x, y, fallingNow) {
   ctx.fillStyle = '#6d4c2f';

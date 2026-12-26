@@ -13,6 +13,8 @@ procedurally in the browser.
 - **Park the cart under a tree first**, then climb the trunk and chop coconuts loose.
 - A coconut that lands **in the cart** banks **100 points** — chain catches to build a
   combo worth **+15 per step**.
+- Every falling coconut paints a pulsing **landing marker** on the ground under its
+  drop, and the cart's catch is forgiving — close counts.
 - A coconut that hits the **ground** can still be picked up by walking over it, but it's
   only worth **40** and it breaks your combo.
 - A coconut that lands **on Eric's head** while he's standing on the ground costs a
